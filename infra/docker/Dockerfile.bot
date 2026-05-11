@@ -1,0 +1,28 @@
+FROM node:20-alpine AS base
+RUN npm install -g pnpm
+
+# ─── Install deps ─────────────────────────────────────────────────────────────
+FROM base AS deps
+WORKDIR /app
+COPY pnpm-workspace.yaml package.json pnpm-lock.yaml ./
+COPY apps/bot/package.json ./apps/bot/
+COPY packages/db/package.json ./packages/db/
+COPY packages/line-client/package.json ./packages/line-client/
+COPY packages/types/package.json ./packages/types/
+RUN pnpm install --frozen-lockfile
+
+# ─── Build ────────────────────────────────────────────────────────────────────
+FROM deps AS builder
+WORKDIR /app
+COPY . .
+RUN pnpm --filter @hamster-run/types build
+RUN pnpm --filter @hamster-run/db build
+RUN pnpm --filter @hamster-run/line-client build
+RUN pnpm --filter @hamster-run/bot build
+
+# ─── Run ──────────────────────────────────────────────────────────────────────
+FROM node:20-alpine AS runner
+WORKDIR /app
+COPY --from=builder /app/apps/bot/dist ./dist
+COPY --from=builder /app/node_modules ./node_modules
+CMD ["node", "dist/index.js"]

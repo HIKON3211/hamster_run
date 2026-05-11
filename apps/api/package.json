@@ -1,0 +1,25 @@
+{
+  "name": "@hamster-run/api",
+  "version": "0.0.1",
+  "private": true,
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@hamster-run/db": "workspace:*",
+    "@hamster-run/line-client": "workspace:*",
+    "@hamster-run/types": "workspace:*",
+    "fastify": "^4.27.0",
+    "@fastify/cors": "^9.0.1",
+    "@fastify/jwt": "^8.0.1",
+    "ioredis": "^5.3.2",
+    "dotenv": "^16.4.0"
+  },
+  "devDependencies": {
+    "tsx": "^4.10.0",
+    "typescript": "^5.4.0"
+  }
+}

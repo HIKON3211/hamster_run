@@ -1,0 +1,90 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Runner ───────────────────────────────────────────────────────────────────
+model Runner {
+  id               String          @id @default(cuid())
+  lineUserId       String          @unique
+  displayName      String
+  pictureUrl       String?
+  registeredDistance String        // "5K" | "10K" | "21K"
+  bibNumber        String?         @unique
+  totalPoints      Int             @default(0)
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+
+  checkpointLogs   CheckpointLog[]
+  photos           EventPhoto[]
+
+  @@index([lineUserId])
+}
+
+// ─── RunEvent ─────────────────────────────────────────────────────────────────
+model RunEvent {
+  id          String        @id @default(cuid())
+  name        String
+  description String?
+  startDate   DateTime
+  endDate     DateTime
+  status      String        @default("upcoming") // "upcoming" | "active" | "finished"
+  createdAt   DateTime      @default(now())
+
+  checkpoints  Checkpoint[]
+  photos       EventPhoto[]
+
+  @@index([status])
+}
+
+// ─── Checkpoint ───────────────────────────────────────────────────────────────
+model Checkpoint {
+  id        String   @id @default(cuid())
+  eventId   String
+  name      String
+  order     Int
+  latitude  Float?
+  longitude Float?
+
+  event RunEvent        @relation(fields: [eventId], references: [id])
+  logs  CheckpointLog[]
+
+  @@index([eventId])
+}
+
+// ─── CheckpointLog ────────────────────────────────────────────────────────────
+model CheckpointLog {
+  id           String   @id @default(cuid())
+  runnerId     String
+  checkpointId String
+  eventId      String
+  scannedAt    DateTime @default(now())
+
+  runner     Runner     @relation(fields: [runnerId], references: [id])
+  checkpoint Checkpoint @relation(fields: [checkpointId], references: [id])
+
+  // ป้องกัน scan ซ้ำ: runner scan checkpoint เดิมได้ครั้งเดียว
+  @@unique([runnerId, checkpointId])
+  @@index([runnerId, eventId])
+}
+
+// ─── EventPhoto ───────────────────────────────────────────────────────────────
+model EventPhoto {
+  id           String   @id @default(cuid())
+  eventId      String
+  runnerId     String?  // null = รูปกลาง ทุกคนเห็นได้
+  url          String
+  thumbnailUrl String?
+  isPublic     Boolean  @default(false)
+  uploadedAt   DateTime @default(now())
+
+  event  RunEvent @relation(fields: [eventId], references: [id])
+  runner Runner?  @relation(fields: [runnerId], references: [id])
+
+  @@index([eventId, isPublic])
+  @@index([runnerId])
+}
